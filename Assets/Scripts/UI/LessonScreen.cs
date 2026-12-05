@@ -95,9 +95,11 @@ namespace Aib.UI
                 foreach (var letter in _plan.Letters)
                 {
                     var tile = Ui.Box("intro-letter");
-                    tile.Add(Ui.Label(letter.upper + letter.lower, "intro-glyph"));
+                    tile.Add(LetterLines.Build(letter.upper + letter.lower, 72, "glyph"));
                     tile.Add(Ui.Label($"[{letter.ru}]", "intro-sound"));
-                    if (!string.IsNullOrEmpty(letter.pic)) tile.Add(Ui.Label(letter.pic, "intro-pic"));
+                    var picture = LetterPicture.Build(letter, 90);
+                    if (picture != null) { picture.AddToClassList("intro-picture"); tile.Add(picture); }
+                    else if (!string.IsNullOrEmpty(letter.pic)) tile.Add(Ui.Label(letter.pic, "intro-pic"));
                     row.Add(tile);
                 }
                 _body.Add(row);
@@ -336,7 +338,7 @@ namespace Aib.UI
         {
             bool fromCapital = ex.Shown == ex.Letter.upper;
             _body.Add(Ui.Label(fromCapital ? "Найдите маленькую (строчную) пару" : "Найдите большую (заглавную) пару", "prompt"));
-            _body.Add(Ui.Label(ex.Shown, "glyph-xl"));
+            _body.Add(LetterLines.Build(ex.Shown, 180, "glyph"));
             var pair = $"{ex.Letter.upper} {ex.Letter.lower} — звук [{ex.Letter.ru}]";
             AddOptions(ex, "option-glyph", o => o, extra: pair);
         }

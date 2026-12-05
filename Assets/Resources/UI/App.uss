@@ -68,6 +68,12 @@
 }
 .glyph-xl { font-size: 180px; color: #B5332E; -unity-text-align: middle-center; }
 .glyph-md { font-size: 80px; color: #B5332E; -unity-text-align: middle-center; }
+/* letters on primer lines (LetterLines): the text starts at the top of its box, lines are placed from it */
+.letter-lines { padding: 0 14px; align-self: center; }
+.glyph { color: #B5332E; -unity-text-align: upper-center; padding: 0; margin: 0; }
+.line-base, .line-guide { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; }
+.line-base { background-color: rgba(60, 50, 40, 0.6); }
+.line-guide { background-color: rgba(60, 50, 40, 0.18); }
 .letter-name { font-size: 32px; -unity-font-style: bold; margin: 8px 0; }
 .letter-top { flex-direction: row; align-items: center; justify-content: center; }
 .letter-pic { font-size: 120px; margin-left: 28px; -unity-text-align: middle-center; }
@@ -77,9 +83,10 @@
     align-items: center; background-color: #FFFFFF; border-radius: 22px;
     padding: 12px 20px; margin: 8px; min-width: 150px;
 }
-.intro-glyph { font-size: 72px; color: #B5332E; -unity-text-align: middle-center; }
 .intro-sound { font-size: 28px; -unity-font-style: bold; -unity-text-align: middle-center; }
 .intro-pic { font-size: 44px; -unity-text-align: middle-center; margin-top: 4px; }
+.letter-picture { margin-left: 28px; }
+.intro-picture { margin-top: 6px; }
 .warn {
     background-color: #FFF1C9; color: #7A5A00; border-radius: 14px; padding: 12px 16px;
     margin: 10px 0; white-space: normal; font-size: 24px;

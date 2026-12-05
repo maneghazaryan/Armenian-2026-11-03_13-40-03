@@ -136,6 +136,9 @@ namespace Aib.UI
             }));
         }
 
+        /// <summary>Height of the main font's ascent line in em: where the baseline sits below the top of a text line.</summary>
+        public static float FontAscent { get; private set; } = 1.069f;
+
         /// <summary>Noto Sans (Latin + Cyrillic) with Armenian, symbol and emoji fallbacks.</summary>
         static FontAsset CreateFont()
         {
@@ -143,6 +146,7 @@ namespace Aib.UI
                 FontAsset.CreateFontAsset(Resources.Load<Font>("Fonts/" + name));
 
             var main = Load("NotoSans-Regular");
+            if (main.faceInfo.pointSize > 0) FontAscent = main.faceInfo.ascentLine / main.faceInfo.pointSize;
             main.fallbackFontAssetTable = new List<FontAsset>
             {
                 Load("NotoSansArmenian-Regular"),
