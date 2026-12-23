@@ -244,6 +244,14 @@ namespace Aib.UI
         {
             _body.Add(Ui.Label(ex.Review ? "Вы уже знаете это слово" : "Новое слово", "muted", "center"));
             var card = Ui.Box("letter-card");
+            // Not every word is worth learning for everyone: this one leaves lessons and review.
+            // Kept at the top of the card, far from «Дальше», so it is not pressed by accident.
+            card.Add(Ui.Button("Не учить это слово", () =>
+            {
+                _app.RemoveWord(ex.Word.Key);
+                _session.Drop(ex.Word);
+                ShowCurrent();
+            }, "btn-ghost", "small", "word-remove"));
             card.Add(Ui.Label(ex.Word.emoji ?? "", "emoji-big"));
             card.Add(Ui.Label(ex.Word.hy, "word-big"));
             card.Add(Ui.Label($"[{ex.Word.tr}]", "hint"));
@@ -257,13 +265,6 @@ namespace Aib.UI
             _body.Add(card);
             _body.Add(Ui.Label(ex.Review ? "Вспомните, как оно читается, и прочитайте вслух." : "Прочитайте слово вслух по буквам, потом целиком.", "muted", "center"));
             SetFooter(null, "Дальше", Next);
-            // Not every word is worth learning for everyone: this one leaves lessons and review.
-            _footer.Add(Ui.Button("Не учить это слово", () =>
-            {
-                _app.RemoveWord(ex.Word.Key);
-                _session.Drop(ex.Word);
-                ShowCurrent();
-            }, "btn-ghost", "small"));
         }
 
         void ShowExplain(Exercise ex)
