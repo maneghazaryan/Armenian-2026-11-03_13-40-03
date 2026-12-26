@@ -3,7 +3,8 @@
 
 For every letter (small and capital) writes to Assets/Resources/Glyphs/:
   <id>_l.bytes / <id>_u.bytes  PNG, white ink with alpha: the faint guide to trace over
-  refs.json                    64x64 bit masks of the thin letter, which drawings are compared with
+  refs.json                    64x64 bit masks of the thin letter, which drawings are compared with,
+                               and where its primer lines go: "baseline" and "em" as parts of the pad
 
 The letter is centred and scaled to the same box in both, so a guide pixel and a mask cell
 line up with the same spot of the drawing pad. Rerun after changing the font or letters.json:
@@ -66,7 +67,9 @@ def main():
             rgba.save(buf, "PNG", optimize=True)
             key = f"{letter['id']}_{suffix}"
             (OUT / f"{key}.bytes").write_bytes(buf.getvalue())
-            refs.append({"key": key, "bits": mask_hex(render(text, font, 0, pos))})
+            baseline = pos[1] + font.getmetrics()[0]  # text is drawn from its ascent line
+            refs.append({"key": key, "bits": mask_hex(render(text, font, 0, pos)),
+                         "baseline": round(baseline / SIZE, 4), "em": round(font.size / SIZE, 4)})
     (OUT / "refs.json").write_text(json.dumps({"items": refs}, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(refs)} glyphs -> {OUT.relative_to(ROOT)}")
 

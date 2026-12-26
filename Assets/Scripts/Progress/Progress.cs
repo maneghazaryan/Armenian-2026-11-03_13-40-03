@@ -63,6 +63,11 @@ namespace Aib.Progress
         public string lastReview;
         /// <summary>Hour of the daily reminder, or -1 when reminders are off.</summary>
         public int reminderHour = 19;
+        /// <summary>History for the profile screen, one entry per day the app was opened.</summary>
+        public List<DayActivity> days = new List<DayActivity>();
+        /// <summary>Interface sounds (right, wrong…) and vibration; the learner can switch them off.</summary>
+        public bool sounds = true;
+        public bool vibration = true;
 
         public DayResult Result(int day) => results.FirstOrDefault(r => r.day == day);
 
@@ -114,7 +119,7 @@ namespace Aib.Progress
             }
         }
 
-        /// <summary>Starts over: forgets days, reviews, mistakes and read texts. Settings stay.</summary>
+        /// <summary>Starts over: forgets days, reviews, mistakes, read texts and the history. Settings stay.</summary>
         public void Reset()
         {
             results.Clear();
@@ -125,6 +130,7 @@ namespace Aib.Progress
             skipped.Clear();
             removed.Clear();
             lastReview = null;
+            days.Clear();
         }
 
         public bool IsSkipped(int day) => skipped.Contains(day);

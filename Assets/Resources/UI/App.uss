@@ -135,7 +135,7 @@
     border-left-width: 8px; border-color: #5B8FC7;
 }
 .explain-text { font-size: 30px; color: #2B2A33; margin: 8px 0; }
-.shake { translate: 10px 0; background-color: #FBE3E2; border-color: #D9534F; }
+.shake { background-color: #FBE3E2; border-color: #D9534F; }
 
 /* Fixed-height bars must not be squeezed by the growing scroll area. */
 .header, .topbar, .footer, .letter-detail, .lesson-footer { flex-shrink: 0; }
@@ -281,3 +281,56 @@
 .popup-word { font-size: 40px; -unity-font-style: bold; margin-right: 48px; white-space: normal; }
 .popup-meaning { font-size: 32px; margin: 6px 0; }
 .popup-known { font-size: 26px; color: #3E8E5E; margin: 6px 0; }
+
+/* ---------- animations (Motion.cs) ---------- */
+.confetti { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.result-row { flex-direction: row; justify-content: center; }
+.btn.in-motion, .in-motion { transition-duration: 0s; }
+
+/* ---------- profile ---------- */
+.btn-profile {
+    position: absolute; right: 0; top: 0; width: 72px; height: 72px; border-radius: 36px;
+    margin: 0; padding: 0; font-size: 34px; background-color: #FFE7D1; color: #B5332E;
+}
+.btn.btn-profile:hover:enabled, .btn.btn-profile:hover:active:enabled { background-color: #FFDDBE; }
+.card { background-color: #FFFFFF; border-radius: 22px; padding: 20px 24px; margin-bottom: 14px; }
+.card-title { font-size: 26px; -unity-font-style: bold; color: #B5332E; }
+.card-note { margin-top: 10px; }
+.big-number { font-size: 48px; -unity-font-style: bold; margin: 2px 0 8px 0; }
+.progress-fill.reached, .chart-bar.reached { background-color: #5BAE6A; }
+.chart { flex-direction: row; height: 180px; align-items: flex-end; margin: 8px 0; }
+.chart-column { flex-grow: 1; flex-basis: 0; align-items: center; }
+.chart-bar { width: 44px; background-color: #F28C38; border-radius: 8px; }
+.chart-value { font-size: 20px; color: #2B2A33; }
+.chart-day { font-size: 20px; color: #8A8794; margin-top: 4px; }
+.gained { font-size: 32px; -unity-font-style: bold; color: #2F7A3E; -unity-text-align: middle-center; white-space: normal; margin: 8px 0 2px 0; }
+.totals { flex-direction: row; flex-wrap: wrap; }
+.total { width: 50%; margin-top: 12px; padding-right: 12px; }
+.total-value { font-size: 34px; -unity-font-style: bold; }
+.total-name { font-size: 22px; color: #8A8794; white-space: normal; }
+.calendar-head { flex-direction: row; align-items: center; }
+.calendar-title { flex-grow: 1; -unity-text-align: middle-center; }
+.calendar-arrow { width: 64px; height: 56px; padding: 0; margin: 0; font-size: 40px; }
+.calendar { margin-top: 8px; }
+.calendar-row { flex-direction: row; }
+.calendar-cell { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 3px 4px; padding: 0; }
+.calendar-weekday { font-size: 20px; color: #8A8794; -unity-text-align: middle-center; }
+.btn.calendar-day {
+    height: 58px; margin: 3px 4px; padding: 0; border-radius: 14px;
+    font-size: 24px; -unity-font-style: normal; background-color: rgba(0,0,0,0);
+}
+.btn.calendar-day:disabled { opacity: 0.35; }
+.btn.calendar-day.today { border-width: 3px; border-color: #B5332E; }
+.mark-lesson, .btn.calendar-day.mark-lesson, .btn.calendar-day.mark-lesson:hover:enabled { background-color: #5BAE6A; color: #FFFFFF; }
+.mark-review, .btn.calendar-day.mark-review, .btn.calendar-day.mark-review:hover:enabled { background-color: #F9C98F; }
+.mark-opened, .btn.calendar-day.mark-opened, .btn.calendar-day.mark-opened:hover:enabled { background-color: #EFE9E1; }
+.legend { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.legend-item { flex-direction: row; align-items: center; margin: 2px 10px; }
+.legend-dot { width: 22px; height: 22px; border-radius: 7px; margin-right: 6px; }
+.legend-name { font-size: 20px; color: #8A8794; }
+.calendar-info { margin-top: 8px; }
+.switch { margin: 8px 0; }
+.switch > Label { font-size: 28px; flex-grow: 1; }
+.switch > .unity-toggle__input { flex-grow: 0; flex-shrink: 0; flex-basis: 44px; width: 44px; justify-content: flex-end; }
+.landscape .profile { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+.landscape .profile-column { width: 49.5%; }

@@ -7,7 +7,7 @@ namespace Aib.UI
 {
     /// <summary>
     /// A square to write a letter in with a finger or the mouse. An optional faint sample of the
-    /// letter lies underneath. Strokes are kept in 0..1 pad coordinates (y down), the same space
+    /// letter lies underneath, on the lines of a primer. Strokes are kept in 0..1 pad coordinates (y down), the same space
     /// as the letter masks.
     /// </summary>
     public class DrawPad : VisualElement
@@ -26,9 +26,19 @@ namespace Aib.UI
         /// <summary>Raised when a stroke is finished.</summary>
         public event Action StrokeEnded;
 
-        public DrawPad(Texture2D guide)
+        /// <param name="guide">Faint sample of the letter.</param>
+        /// <param name="lines">Primer lines the letter stands on (GlyphStore.Lines); none when em is 0.</param>
+        public DrawPad(Texture2D guide, (float baseline, float em) lines = default)
         {
             AddToClassList("draw-pad");
+            if (lines.em > 0)
+                foreach (var (height, cls) in LetterLines.Heights)
+                {
+                    var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                    line.AddToClassList(cls);
+                    line.style.top = Length.Percent(100 * (lines.baseline - height * lines.em));
+                    Add(line);
+                }
             _guide = new VisualElement { pickingMode = PickingMode.Ignore };
             _guide.AddToClassList("draw-guide");
             if (guide != null) _guide.style.backgroundImage = new StyleBackground(guide);

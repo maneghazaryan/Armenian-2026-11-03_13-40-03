@@ -141,9 +141,10 @@ namespace Aib.Lesson
     public static class GlyphStore
     {
         [Serializable] class RefList { public List<Ref> items; }
-        [Serializable] class Ref { public string key; public string bits; }
+        [Serializable] class Ref { public string key; public string bits; public float baseline; public float em; }
 
         static Dictionary<string, bool[]> _masks;
+        static readonly Dictionary<string, (float, float)> LinePlaces = new Dictionary<string, (float, float)>();
         static readonly Dictionary<string, Texture2D> Guides = new Dictionary<string, Texture2D>();
 
         /// <summary>"a_l" for ա, "a_u" for Ա.</summary>
@@ -152,15 +153,30 @@ namespace Aib.Lesson
 
         public static bool[] Mask(string key)
         {
+            LoadRefs();
+            return _masks.TryGetValue(key, out var m) ? m : null;
+        }
+
+        /// <summary>Where the letter stands on the pad: its baseline and em size as parts of the pad height; em 0 when unknown.</summary>
+        public static (float baseline, float em) Lines(string key)
+        {
+            LoadRefs();
+            return LinePlaces.TryGetValue(key, out var l) ? l : (0, 0);
+        }
+
+        static void LoadRefs()
+        {
             if (_masks == null)
             {
                 _masks = new Dictionary<string, bool[]>();
                 var asset = Resources.Load<TextAsset>("Glyphs/refs");
                 if (asset != null)
                     foreach (var r in JsonUtility.FromJson<RefList>(asset.text).items)
+                    {
                         _masks[r.key] = DrawingCheck.ParseBits(r.bits);
+                        LinePlaces[r.key] = (r.baseline, r.em);
+                    }
             }
-            return _masks.TryGetValue(key, out var m) ? m : null;
         }
 
         public static Texture2D Guide(string key)

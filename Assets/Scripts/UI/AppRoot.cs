@@ -56,7 +56,16 @@ namespace Aib.UI
             HyTexts = HyText.ListFromJson(Resources.Load<TextAsset>("Data/texts_hy").text);
             Progress = ProgressStore.Load();
             Progress.Prune(key => Course.ByKey(key) != null);
+            ActivityLog.Backfill(Progress, day =>
+            {
+                var lesson = Course.Lesson(day);
+                return lesson == null ? (0, 0) : (lesson.newLetters.Count, lesson.words.Count);
+            });
             Audio = gameObject.AddComponent<AudioService>();
+            ApplyFeedbackSettings();
+            _lastInput = Time.unscaledTime;
+            _ = Today; // the app was opened today
+            ProgressStore.Save(Progress);
 
             _panel = ScriptableObject.CreateInstance<PanelSettings>();
             _panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UI/AppTheme");
@@ -124,6 +133,7 @@ namespace Aib.UI
                         if (due.Contains(key) || session.Missed.Contains(key))
                             Progress.Reviewed(key, !session.Missed.Contains(key), now);
                     Progress.Missed(session.Missed);
+                    Progress.Today(now).reviews++;
                     if (keys.Any(due.Contains)) Progress.MarkReviewed(now);
                     SaveProgress();
                     int remembered = keys.Count(k => !session.Missed.Contains(k));
@@ -156,8 +166,56 @@ namespace Aib.UI
             return main;
         }
 
+        /// <summary>Today's entry of the history.</summary>
+        public DayActivity Today => Progress.Today(DateTime.Now);
+
+        /// <summary>Sound and vibration switches from the profile.</summary>
+        public void ApplyFeedbackSettings()
+        {
+            Audio.EffectsOn = Progress.sounds;
+            Haptics.Enabled = Progress.vibration;
+        }
+
+        /// <summary>Without a touch or key for this long, the learner is taken to be away and time stops.</summary>
+        const float IdleSeconds = 90;
+        /// <summary>Time is written to disk this often, so a killed app loses little.</summary>
+        const float SaveEvery = 30;
+        float _lastInput;
+        float _unsaved;
+
+        /// <summary>Counts time spent learning: the app is in front and was touched recently.</summary>
+        void CountTime()
+        {
+            bool input = (Pointer.current != null && (Pointer.current.press.isPressed || Pointer.current.delta.ReadValue() != Vector2.zero)) ||
+                         (Mouse.current != null && Mouse.current.scroll.ReadValue() != Vector2.zero) ||
+                         (Keyboard.current != null && Keyboard.current.anyKey.isPressed);
+            if (input) _lastInput = Time.unscaledTime;
+            if (!Application.isFocused || Time.unscaledTime - _lastInput > IdleSeconds) return;
+            // A long frame is the phone waking up, not learning.
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 1);
+            Today.seconds += dt;
+            _unsaved += dt;
+            if (_unsaved >= SaveEvery) SaveTime();
+        }
+
+        void SaveTime()
+        {
+            _unsaved = 0;
+            ProgressStore.Save(Progress);
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && Progress != null) SaveTime();
+            else _lastInput = Time.unscaledTime;
+        }
+
+        void OnApplicationQuit() => SaveTime();
+
         void Update()
         {
+            CountTime();
+
             // Android back button arrives as Escape.
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame &&
                 _screenHost.childCount > 0 && _screenHost[0] is IBackHandler screen)
@@ -200,6 +258,8 @@ namespace Aib.UI
         public void ShowHome() => Show(new HomeScreen(this));
 
         public void ShowAlphabet() => Show(new AlphabetScreen(this));
+
+        public void ShowProfile() => Show(new ProfileScreen(this));
 
         public void ShowArchive() => Show(new ArchiveScreen(this));
 
@@ -278,10 +338,16 @@ namespace Aib.UI
                     var now = DateTime.Now;
                     Progress.Missed(session.Missed);
                     bool dayDone = Progress.CompletePart(day, part, parts, session.Mistakes, now);
+                    var today = Progress.Today(now);
+                    today.lessons++;
                     if (dayDone)
+                    {
+                        today.letters += lesson.newLetters.Count;
+                        today.words += lesson.words.Count;
                         Progress.Learn(lesson.newLetters.Select(id => Course.Letter(id).Key)
                             .Concat(lesson.words.Select(w => w.Key))
                             .Concat(Course.ReviewWords(lesson).Select(w => w.Key)), now);
+                    }
                     SaveProgress();
                     if (!dayDone)
                         return new[] { part < parts ? $"Часть {part} из {parts} пройдена." : "Повторили ещё раз." };
@@ -321,6 +387,7 @@ namespace Aib.UI
                     foreach (var key in keys)
                         Progress.Reviewed(key, !session.Missed.Contains(key), now);
                     Progress.Missed(session.Missed);
+                    Progress.Today(now).reviews++;
                     Progress.MarkReviewed(now);
                     SaveProgress();
                     int remembered = keys.Count(k => !session.Missed.Contains(k));
@@ -354,6 +421,7 @@ namespace Aib.UI
                     foreach (var key in session.Missed)
                         Progress.Reviewed(key, false, now);
                     Progress.Missed(session.Missed);
+                    Progress.Today(now).reviews++;
                     SaveProgress();
                     int remembered = keys.Count(k => !session.Missed.Contains(k));
                     return new[]
@@ -424,6 +492,7 @@ namespace Aib.UI
         public void ResetProgress()
         {
             Progress.Reset();
+            _ = Today;
             SaveProgress();
             ShowHome();
         }

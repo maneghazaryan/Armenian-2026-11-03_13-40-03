@@ -71,7 +71,6 @@ namespace Aib.UI
         }
     }
 
-    /// <summary>Letter glyphs, name, Russian sound, hint, shape association, warning and optional deep explanation.</summary>
     /// <summary>Hand-drawn pictures for some letters (Resources/Pictures/l_&lt;id&gt;, PNG), shown as they are.</summary>
     public static class LetterPicture
     {
@@ -113,13 +112,18 @@ namespace Aib.UI
         // Heights above the baseline in em, measured on Noto Sans Armenian.
         const float Descender = -0.236f, XHeight = 0.492f, Ascender = 0.765f;
 
+        /// <summary>Every line: its height above the baseline in em, and its style.</summary>
+        public static readonly (float height, string cls)[] Heights =
+        {
+            (Descender, "line-guide"), (XHeight, "line-guide"), (Ascender, "line-guide"), (0, "line-base"),
+        };
+
         public static VisualElement Build(string text, float fontSize, params string[] classes)
         {
             var box = Ui.Box("letter-lines");
             // The text starts at the top of its line, so the baseline is one ascent below the top.
             float baseline = AppRoot.FontAscent * fontSize;
-            foreach (var h in new[] { Descender, XHeight, Ascender }) box.Add(Line(baseline - h * fontSize, "line-guide"));
-            box.Add(Line(baseline, "line-base"));
+            foreach (var (height, cls) in Heights) box.Add(Line(baseline - height * fontSize, cls));
             var label = Ui.Label(text, classes);
             label.style.fontSize = fontSize;
             box.Add(label);
@@ -134,6 +138,7 @@ namespace Aib.UI
         }
     }
 
+    /// <summary>Letter glyphs, name, Russian sound, hint, shape association, warning and optional deep explanation.</summary>
     public static class LetterCard
     {
         public static VisualElement Build(AppRoot app, LetterData letter, bool compact = false, bool expanded = false)
@@ -143,8 +148,13 @@ namespace Aib.UI
             var top = Ui.Box("letter-top");
             top.Add(LetterLines.Build(letter.upper + " " + letter.lower, compact ? 80 : 180, "glyph"));
             var picture = LetterPicture.Build(letter, compact ? 140 : 220);
-            if (picture != null) { picture.AddToClassList("letter-picture"); top.Add(picture); }
-            else if (!string.IsNullOrEmpty(letter.pic)) top.Add(Ui.Label(letter.pic, compact ? "letter-pic-md" : "letter-pic"));
+            if (picture != null) picture.AddToClassList("letter-picture");
+            else if (!string.IsNullOrEmpty(letter.pic)) picture = Ui.Label(letter.pic, compact ? "letter-pic-md" : "letter-pic");
+            if (picture != null)
+            {
+                top.Add(picture.Playful());
+                Motion.PopIn(picture, 0.1f);
+            }
             card.Add(top);
             card.Add(Ui.Label(KeyLine(letter), "letter-name"));
             card.Add(Ui.Label($"буква «{letter.nameRu}» · большая и маленькая", "muted", "center"));

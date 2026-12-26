@@ -36,6 +36,7 @@ namespace Aib.UI
         readonly VisualElement _footer;
         readonly Button _back;
         bool _hadMistake;
+        int _inARow; // right at the first try, one after another
 
         public LessonScreen(AppRoot app, LessonPlan plan)
         {
@@ -141,6 +142,8 @@ namespace Aib.UI
                 case ExerciseKind.FillGap: ShowFillGap(ex); break;
                 case ExerciseKind.BuildSentence: ShowBuildSentence(ex); break;
             }
+            // Drawing stays still: the finger may already be on the pad.
+            if (_stage.childCount == 0) Motion.SlideIn(_body.contentContainer);
         }
 
         void Next()
@@ -177,7 +180,7 @@ namespace Aib.UI
             var prompt = Ui.Label(tracing ? $"Обведите {form} букву {ex.Shown}" : $"Напишите по памяти {form} букву", "prompt");
             _stage.Add(prompt);
             if (!tracing) _stage.Add(Ui.Label($"звук [{ex.Letter.ru}] · буква «{ex.Letter.nameRu}»", "draw-sound"));
-            var pad = new DrawPad(GlyphStore.Guide(key)) { GuideVisible = tracing };
+            var pad = new DrawPad(GlyphStore.Guide(key), GlyphStore.Lines(key)) { GuideVisible = tracing };
             _stage.Add(pad);
             var note = Ui.Label("", "draw-note");
             _stage.Add(note);
@@ -219,10 +222,12 @@ namespace Aib.UI
                     pad.pickingMode = PickingMode.Ignore;
                     tools.visible = false;
                     note.text = "";
+                    Motion.Pop(pad, 0.05f);
                     if (ex.UseAudio) _app.Audio.Play(ex.Letter.AudioId);
                     ShowFeedback($"{ex.Letter.upper} {ex.Letter.lower} — звук [{ex.Letter.ru}]");
                     return;
                 }
+                Wrong(pad);
                 if (ex.Kind == ExerciseKind.DrawLetter && !_hadMistake)
                 {
                     _hadMistake = true;
@@ -252,7 +257,9 @@ namespace Aib.UI
                 _session.Drop(ex.Word);
                 ShowCurrent();
             }, "btn-ghost", "small", "word-remove"));
-            card.Add(Ui.Label(ex.Word.emoji ?? "", "emoji-big"));
+            var emoji = Ui.Label(ex.Word.emoji ?? "", "emoji-big").Playful();
+            card.Add(emoji);
+            Motion.PopIn(emoji, 0.1f);
             card.Add(Ui.Label(ex.Word.hy, "word-big"));
             card.Add(Ui.Label($"[{ex.Word.tr}]", "hint"));
             card.Add(Ui.Label(ex.Word.ru, "title", "center"));
@@ -307,12 +314,13 @@ namespace Aib.UI
                         tile.SetEnabled(false);
                         built.text = Ui.Mark(string.Join(" ", done));
                         built.AddToClassList("hy");
-                        if (done.Count == target.Count) ShowFeedback(ex.Word.hy + "\n" + ex.Word.tr);
+                        if (done.Count < target.Count) _app.Audio.Effect("pop");
+                        else ShowFeedback(ex.Word.hy + "\n" + ex.Word.tr);
                     }
                     else
                     {
                         _hadMistake = true;
-                        Shake(tile);
+                        Wrong(tile);
                     }
                 }, "tile", "tile-word");
                 tiles.Add(tile);
@@ -416,9 +424,11 @@ namespace Aib.UI
                     {
                         slotLabels[pos].text = pos == 0 ? Capitalize(ex.Word.hy, glyph) : glyph;
                         slotLabels[pos].AddToClassList("filled");
+                        Motion.Pop(slotLabels[pos], 0.2f);
                         tile.SetEnabled(false);
                         pos++;
-                        if (pos == target.Count)
+                        if (pos < target.Count) _app.Audio.Effect("pop");
+                        else
                         {
                             if (ex.UseAudio) _app.Audio.Play(ex.Word.AudioId);
                             ShowFeedback(ex.Word.hy + " — " + ex.Word.tr);
@@ -427,7 +437,7 @@ namespace Aib.UI
                     else
                     {
                         _hadMistake = true;
-                        Shake(tile);
+                        Wrong(tile);
                     }
                 }, "tile");
                 tiles.Add(tile);
@@ -465,9 +475,11 @@ namespace Aib.UI
                         _hadMistake = true;
                         b.AddToClassList("wrong");
                         b.SetEnabled(false);
+                        Wrong(b);
                         return;
                     }
                     b.AddToClassList("right");
+                    Motion.Pop(b);
                     box.SetEnabled(false);
                     onAnswered?.Invoke();
                     ShowFeedback(extra);
@@ -483,9 +495,25 @@ namespace Aib.UI
             return Ui.Button("🔊", () => _app.Audio.Play(audioId), "btn-play");
         }
 
+        /// <summary>A wrong answer can be felt: the element shakes, a low sound, two short vibrations.</summary>
+        void Wrong(VisualElement e)
+        {
+            _inARow = 0;
+            Shake(e);
+            _app.Audio.Effect("wrong");
+            Haptics.Wrong();
+        }
+
+        /// <summary>This many right answers in a row get a special line and sound, then every time again.</summary>
+        const int Combo = 5;
+
         void ShowFeedback(string extra)
         {
-            var text = _hadMistake ? "Получилось! Повторим ещё раз в конце." : "Верно!";
+            _inARow = _hadMistake ? 0 : _inARow + 1;
+            bool combo = _inARow > 0 && _inARow % Combo == 0;
+            _app.Audio.Effect(combo ? "combo" : "right");
+            Haptics.Right();
+            var text = _hadMistake ? "Получилось! Повторим ещё раз в конце." : combo ? $"🔥 Верно! {_inARow} подряд!" : "Верно!";
             if (!string.IsNullOrEmpty(extra)) text += "\n" + extra;
             SetFooter(text, "Дальше", Next);
         }
@@ -504,9 +532,23 @@ namespace Aib.UI
             _back.visible = false;
             ClearBody();
             _body.Add(Ui.Label("Готово!", "title", "center"));
-            _body.Add(Ui.Label(Ui.Stars(Progress.DayUnlock.Stars(_session.Mistakes)), "result-stars"));
+            _app.Audio.Effect("done");
+            int stars = Progress.DayUnlock.Stars(_session.Mistakes);
+            var row = Ui.Box("result-row");
+            for (int i = 0; i < 3; i++)
+            {
+                var star = Ui.Label(i < stars ? "★" : "☆", "result-stars");
+                row.Add(star);
+                bool earned = i < stars;
+                Motion.PopIn(star, 0.5f + 0.25f * i, () => { if (earned) _app.Audio.Effect("star"); });
+            }
+            _body.Add(row);
             foreach (var line in lines)
                 _body.Add(Ui.Label(line, "body", "center"));
+            int minutes = (int)(_app.Today.seconds / 60);
+            if (minutes > 0)
+                _body.Add(Ui.Label("Сегодня вы занимаетесь " + Aib.Progress.ActivityLog.Plural(minutes, "минуту", "минуты", "минут") + ".", "muted", "center"));
+            Add(new Confetti());
             SetFooter(null, "На главную", _app.ShowHome);
             if (_plan.Next != null)
             {
@@ -530,8 +572,9 @@ namespace Aib.UI
 
         void Shake(VisualElement e)
         {
+            Motion.Shake(e);
             e.AddToClassList("shake");
-            schedule.Execute(() => e.RemoveFromClassList("shake")).StartingIn(250);
+            schedule.Execute(() => e.RemoveFromClassList("shake")).StartingIn(350);
         }
     }
 }

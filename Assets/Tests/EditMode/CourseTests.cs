@@ -872,5 +872,75 @@ namespace Aib.Tests
             Assert.AreEqual(8, p.reminderHour);
             Assert.AreEqual(DayState.Available, DayUnlock.State(1, p, today));
         }
+
+        [Test]
+        public void EveryLetterStandsOnPrimerLinesWhenDrawn()
+        {
+            foreach (var letter in LoadCourse().Letters)
+            foreach (var glyph in new[] { letter.lower, letter.upper })
+            {
+                var (baseline, em) = GlyphStore.Lines(GlyphStore.Key(letter, glyph));
+                Assert.Greater(em, 0.3f, glyph);
+                Assert.That(baseline, Is.InRange(0.4f, 1f), glyph);
+            }
+        }
+
+        [Test]
+        public void Activity_MarksDays_CountsStreakAndTotals()
+        {
+            var now = new DateTime(2026, 12, 26, 10, 0, 0);
+            var p = new ProgressData();
+            p.Today(now.AddDays(-9)).lessons = 1; // before the gap
+            p.Today(now.AddDays(-3)).lessons = 1;
+            p.Today(now.AddDays(-2)).reviews = 1;
+            p.Today(now.AddDays(-1)).texts = 1;
+            Assert.AreEqual(DayMark.None, ActivityLog.Mark(p.Find(now)));
+            p.Today(now).seconds = 125;
+            Assert.AreEqual(5, p.days.Count);
+            Assert.AreSame(p.Today(now), p.Today(now.AddHours(5)));
+            Assert.AreEqual(DayMark.Opened, ActivityLog.Mark(p.Find(now)));
+            Assert.AreEqual(DayMark.Review, ActivityLog.Mark(p.Find(now.AddDays(-2))));
+            Assert.AreEqual(DayMark.Lesson, ActivityLog.Mark(p.Find(now.AddDays(-3))));
+            Assert.AreEqual(3, ActivityLog.Streak(p, now), "today is still open");
+            p.Today(now).reviews = 1;
+            Assert.AreEqual(4, ActivityLog.Streak(p, now));
+            Assert.AreEqual(0, ActivityLog.Streak(p, now.AddDays(3)));
+            Assert.AreEqual(1, ActivityLog.Sum(p, now, 7).lessons);
+            Assert.AreEqual(2, ActivityLog.Sum(p.days).lessons);
+            Assert.AreEqual(2, ActivityLog.AverageMinutes(p));
+        }
+
+        [Test]
+        public void Activity_IsFilledFromEarlierResults_ButNotFromUnlockAll()
+        {
+            var today = new DateTime(2026, 12, 26);
+            var p = new ProgressData();
+            p.Complete(1, 3, today.AddDays(-4));
+            p.UnlockAll(Enumerable.Range(1, 30).Select(d => (d, Enumerable.Empty<string>())), today);
+            ActivityLog.Backfill(p, _ => (3, 2));
+            Assert.AreEqual(1, p.days.Count);
+            Assert.AreEqual(3, p.days[0].letters);
+            Assert.AreEqual(DayMark.Lesson, ActivityLog.Mark(p.Find(today.AddDays(-4))));
+            ActivityLog.Backfill(p, _ => (3, 2));
+            Assert.AreEqual(1, p.days.Count, "only once");
+        }
+
+        [Test]
+        public void Activity_SpeaksRussian_AndOldSavesKeepSoundsOn()
+        {
+            Assert.AreEqual("1 день", ActivityLog.Plural(1, "день", "дня", "дней"));
+            Assert.AreEqual("3 дня", ActivityLog.Plural(3, "день", "дня", "дней"));
+            Assert.AreEqual("11 дней", ActivityLog.Plural(11, "день", "дня", "дней"));
+            Assert.AreEqual("22 дня", ActivityLog.Plural(22, "день", "дня", "дней"));
+            Assert.AreEqual("1 ч 20 мин", ActivityLog.Duration(4800));
+            Assert.AreEqual("меньше минуты", ActivityLog.Duration(20));
+            var old = JsonUtility.FromJson<ProgressData>("{\"dayLock\":false}");
+            Assert.IsTrue(old.sounds && old.vibration);
+            Assert.IsNotNull(old.days);
+        }
+
+        [Test]
+        public void InterfaceSoundsExist([Values("pop", "right", "combo", "wrong", "star", "done")] string name) =>
+            Assert.IsNotNull(Resources.Load<AudioClip>("Audio/fx_" + name));
     }
 }

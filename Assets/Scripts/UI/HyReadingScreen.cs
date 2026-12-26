@@ -122,6 +122,8 @@ namespace Aib.UI
             footer.Add(Ui.Button(next != null ? "Прочитано · следующий текст ›" : "Прочитано ✓", () =>
             {
                 _app.Progress.MarkRead(_text.ReadKey);
+                _app.Today.texts++;
+                _app.Audio.Effect("star");
                 _app.SaveProgress();
                 if (next != null) _app.ShowHyText(next);
                 else _app.ShowHyTexts();

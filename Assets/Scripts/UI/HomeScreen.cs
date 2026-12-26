@@ -23,6 +23,8 @@ namespace Aib.UI
                 .Sum(l => l.newLetters.Count);
             int words = app.Progress.items.Count(i => !i.key.StartsWith("l:"));
             header.Add(Ui.Label($"Изучено букв: {learned} из {app.Course.Letters.Count}" + (words > 0 ? $" · слов: {words}" : ""), "muted"));
+            // The learner's own page, on purpose small: statistics are for those who come to look.
+            header.Add(Ui.Button("👤", app.ShowProfile, "btn-profile"));
             Add(header);
 
             var scroll = Ui.Scroll("grow");
@@ -142,7 +144,7 @@ namespace Aib.UI
                 {
                     if (asked) { app.ResetProgress(); return; }
                     asked = true;
-                    reset.text = "Начать заново? Всё пройденное, пропущенные темы и убранные слова забудутся. Нажмите ещё раз";
+                    reset.text = "Начать заново? Всё пройденное, статистика, пропущенные темы и убранные слова забудутся. Нажмите ещё раз";
                 }, "btn-ghost", "small");
                 settings.Add(reset);
             }
